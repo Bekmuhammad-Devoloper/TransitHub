@@ -1,0 +1,1116 @@
+# TEXNIK TOPSHIRIQ
+## TransitHub - Transport va Logistika Boshqaruv Tizimi
+
+---
+
+## 1. LOYIHA HAQIDA
+
+### 1.1 Loyiha Nomi
+**TransitHub** - Yuk Tashish va Logistika Boshqaruv Platformasi
+
+### 1.2 Brending
+- **Asosiy nom:** TransitHub
+- **Tagline:** "Yuk tashishni oson va shaffof qiling"
+- **Qisqa tavsif:** TransitHub - transport kompaniyalari uchun zamonaviy raqamli boshqaruv tizimi
+- **Domain:** transitHub.uz / transitHub.com
+
+### 1.2 Maqsad
+Yuk tashish kompaniyalari uchun to'liq avtomatlashtirilgan boshqaruv tizimi yaratish. Tizim buyurtmalarni boshqarish, transport vositalarini kuzatish, haydovchilarni boshqarish va moliyaviy hisobotlarni avtomatlashtiradi.
+
+### 1.3 Texnologiya Stack
+- **Backend:** Node.js + Express.js yoki Python + Django
+- **Ma'lumotlar Bazasi:** PostgreSQL
+- **API:** RESTful API
+- **Autentifikatsiya:** JWT (JSON Web Token)
+- **Kesh:** Redis (optional)
+
+---
+
+## 2. TIZIM ARXITEKTURASI
+
+### 2.1 Arxitektura Diagrammasi
+```
+Client (Web/Mobile)
+        ↓
+   API Gateway
+        ↓
+   Backend Server
+        ↓
+    Database (PostgreSQL)
+```
+
+### 2.2 Asosiy Komponentlar
+1. **Authentication Service** - Autentifikatsiya va avtorizatsiya
+2. **Order Management** - Buyurtmalarni boshqarish
+3. **Vehicle Management** - Transport vositalarini boshqarish
+4. **Driver Management** - Haydovchilarni boshqarish
+5. **Payment Service** - To'lovlarni boshqarish
+6. **Reporting Service** - Hisobotlar yaratish
+7. **Notification Service** - Xabarnomalar yuborish
+
+---
+
+## 3. MA'LUMOTLAR BAZASI TUZILMASI
+
+### 3.1 users (Foydalanuvchilar)
+| Ustun | Turi | Ta'rif |
+|-------|------|--------|
+| id | SERIAL PRIMARY KEY | Unique ID |
+| full_name | VARCHAR(255) NOT NULL | To'liq ism |
+| email | VARCHAR(255) UNIQUE NOT NULL | Email manzil |
+| phone | VARCHAR(20) NOT NULL | Telefon raqam |
+| password_hash | VARCHAR(255) NOT NULL | Shifrlangan parol |
+| role | ENUM('admin', 'manager', 'driver', 'client') | Foydalanuvchi roli |
+| status | ENUM('active', 'inactive') DEFAULT 'active' | Holat |
+| created_at | TIMESTAMP DEFAULT NOW() | Yaratilgan sana |
+| updated_at | TIMESTAMP DEFAULT NOW() | Yangilangan sana |
+
+**Indekslar:**
+- `idx_email` ON email
+- `idx_phone` ON phone
+- `idx_role` ON role
+
+---
+
+### 3.2 vehicles (Transport vositalari)
+| Ustun | Turi | Ta'rif |
+|-------|------|--------|
+| id | SERIAL PRIMARY KEY | Unique ID |
+| vehicle_number | VARCHAR(50) UNIQUE NOT NULL | Davlat raqami |
+| vehicle_type | VARCHAR(100) NOT NULL | Transport turi (yuk mashinasi, fura, van) |
+| brand | VARCHAR(100) | Brend (Kamaz, MAN, Mercedes) |
+| model | VARCHAR(100) | Model |
+| year | INTEGER | Ishlab chiqarilgan yil |
+| capacity | DECIMAL(10,2) NOT NULL | Yuk ko'tarish qobiliyati (tonna) |
+| status | ENUM('available', 'busy', 'maintenance') | Holat |
+| fuel_type | VARCHAR(50) | Yonilg'i turi (benzin, dizel, gaz) |
+| current_driver_id | INTEGER REFERENCES users(id) | Joriy haydovchi |
+| created_at | TIMESTAMP DEFAULT NOW() | Yaratilgan sana |
+| updated_at | TIMESTAMP DEFAULT NOW() | Yangilangan sana |
+
+**Indekslar:**
+- `idx_vehicle_number` ON vehicle_number
+- `idx_status` ON status
+- `idx_current_driver` ON current_driver_id
+
+---
+
+### 3.3 drivers (Haydovchilar)
+| Ustun | Turi | Ta'rif |
+|-------|------|--------|
+| id | SERIAL PRIMARY KEY | Unique ID |
+| user_id | INTEGER UNIQUE REFERENCES users(id) | Foydalanuvchi ID |
+| license_number | VARCHAR(50) UNIQUE NOT NULL | Guvohnoma raqami |
+| license_category | VARCHAR(20) NOT NULL | Kategoriya (B, C, D, E) |
+| license_expiry | DATE NOT NULL | Guvohnoma amal qilish muddati |
+| experience_years | INTEGER DEFAULT 0 | Tajriba (yillar) |
+| rating | DECIMAL(3,2) DEFAULT 5.00 | Reyting (0.00-5.00) |
+| current_status | ENUM('available', 'on_trip', 'off_duty') | Joriy holat |
+| assigned_vehicle_id | INTEGER REFERENCES vehicles(id) | Biriktirilgan transport |
+| created_at | TIMESTAMP DEFAULT NOW() | Yaratilgan sana |
+| updated_at | TIMESTAMP DEFAULT NOW() | Yangilangan sana |
+
+**Indekslar:**
+- `idx_user_id` ON user_id
+- `idx_license` ON license_number
+- `idx_status` ON current_status
+
+---
+
+### 3.4 clients (Mijozlar)
+| Ustun | Turi | Ta'rif |
+|-------|------|--------|
+| id | SERIAL PRIMARY KEY | Unique ID |
+| user_id | INTEGER UNIQUE REFERENCES users(id) | Foydalanuvchi ID |
+| company_name | VARCHAR(255) | Kompaniya nomi |
+| inn | VARCHAR(20) | INN (STIR) |
+| address | TEXT | Manzil |
+| balance | DECIMAL(15,2) DEFAULT 0.00 | Balans |
+| discount_percent | DECIMAL(5,2) DEFAULT 0.00 | Chegirma foizi |
+| created_at | TIMESTAMP DEFAULT NOW() | Yaratilgan sana |
+| updated_at | TIMESTAMP DEFAULT NOW() | Yangilangan sana |
+
+**Indekslar:**
+- `idx_user_id` ON user_id
+- `idx_inn` ON inn
+
+---
+
+### 3.5 orders (Buyurtmalar)
+| Ustun | Turi | Ta'rif |
+|-------|------|--------|
+| id | SERIAL PRIMARY KEY | Unique ID |
+| order_number | VARCHAR(50) UNIQUE NOT NULL | Buyurtma raqami |
+| client_id | INTEGER REFERENCES clients(id) | Mijoz ID |
+| pickup_address | TEXT NOT NULL | Yuklash manzili |
+| pickup_latitude | DECIMAL(10,8) | Kenglik |
+| pickup_longitude | DECIMAL(11,8) | Uzunlik |
+| delivery_address | TEXT NOT NULL | Tushirish manzili |
+| delivery_latitude | DECIMAL(10,8) | Kenglik |
+| delivery_longitude | DECIMAL(11,8) | Uzunlik |
+| cargo_type | VARCHAR(255) NOT NULL | Yuk turi |
+| cargo_weight | DECIMAL(10,2) NOT NULL | Og'irligi (tonna) |
+| cargo_volume | DECIMAL(10,2) | Hajmi (m³) |
+| pickup_date | TIMESTAMP NOT NULL | Yuklash sanasi |
+| delivery_date | TIMESTAMP | Yetkazish sanasi |
+| distance | DECIMAL(10,2) | Masofa (km) |
+| price | DECIMAL(15,2) NOT NULL | Narx |
+| status | ENUM('pending', 'confirmed', 'in_progress', 'delivered', 'cancelled') | Holat |
+| assigned_driver_id | INTEGER REFERENCES drivers(id) | Tayinlangan haydovchi |
+| assigned_vehicle_id | INTEGER REFERENCES vehicles(id) | Tayinlangan transport |
+| notes | TEXT | Izohlar |
+| created_at | TIMESTAMP DEFAULT NOW() | Yaratilgan sana |
+| updated_at | TIMESTAMP DEFAULT NOW() | Yangilangan sana |
+
+**Indekslar:**
+- `idx_order_number` ON order_number
+- `idx_client_id` ON client_id
+- `idx_status` ON status
+- `idx_pickup_date` ON pickup_date
+
+---
+
+### 3.6 routes (Marshrutlar)
+| Ustun | Turi | Ta'rif |
+|-------|------|--------|
+| id | SERIAL PRIMARY KEY | Unique ID |
+| order_id | INTEGER REFERENCES orders(id) | Buyurtma ID |
+| driver_id | INTEGER REFERENCES drivers(id) | Haydovchi ID |
+| vehicle_id | INTEGER REFERENCES vehicles(id) | Transport ID |
+| start_time | TIMESTAMP | Boshlanish vaqti |
+| end_time | TIMESTAMP | Tugash vaqti |
+| planned_distance | DECIMAL(10,2) | Rejalashtirilgan masofa (km) |
+| actual_distance | DECIMAL(10,2) | Haqiqiy masofa (km) |
+| fuel_consumed | DECIMAL(10,2) | Sarflangan yonilg'i (litr) |
+| status | ENUM('planned', 'started', 'completed', 'cancelled') | Holat |
+| route_points | JSONB | Marshrut nuqtalari |
+| created_at | TIMESTAMP DEFAULT NOW() | Yaratilgan sana |
+| updated_at | TIMESTAMP DEFAULT NOW() | Yangilangan sana |
+
+**Indekslar:**
+- `idx_order_id` ON order_id
+- `idx_driver_id` ON driver_id
+- `idx_status` ON status
+
+---
+
+### 3.7 payments (To'lovlar)
+| Ustun | Turi | Ta'rif |
+|-------|------|--------|
+| id | SERIAL PRIMARY KEY | Unique ID |
+| order_id | INTEGER REFERENCES orders(id) | Buyurtma ID |
+| client_id | INTEGER REFERENCES clients(id) | Mijoz ID |
+| amount | DECIMAL(15,2) NOT NULL | Summa |
+| payment_type | ENUM('cash', 'card', 'transfer', 'balance') | To'lov turi |
+| payment_status | ENUM('pending', 'paid', 'overdue') | To'lov holati |
+| payment_date | TIMESTAMP | To'lov sanasi |
+| invoice_number | VARCHAR(50) | Hisob-faktura raqami |
+| notes | TEXT | Izohlar |
+| created_at | TIMESTAMP DEFAULT NOW() | Yaratilgan sana |
+| updated_at | TIMESTAMP DEFAULT NOW() | Yangilangan sana |
+
+**Indekslar:**
+- `idx_order_id` ON order_id
+- `idx_client_id` ON client_id
+- `idx_payment_status` ON payment_status
+
+---
+
+### 3.8 expenses (Xarajatlar)
+| Ustun | Turi | Ta'rif |
+|-------|------|--------|
+| id | SERIAL PRIMARY KEY | Unique ID |
+| vehicle_id | INTEGER REFERENCES vehicles(id) | Transport ID |
+| route_id | INTEGER REFERENCES routes(id) | Marshrut ID |
+| expense_type | ENUM('fuel', 'maintenance', 'repair', 'toll', 'other') | Xarajat turi |
+| amount | DECIMAL(15,2) NOT NULL | Summa |
+| expense_date | DATE NOT NULL | Xarajat sanasi |
+| description | TEXT | Tavsif |
+| receipt_image | VARCHAR(255) | Chek rasmi (fayl yo'li) |
+| created_by | INTEGER REFERENCES users(id) | Kim yaratgan |
+| created_at | TIMESTAMP DEFAULT NOW() | Yaratilgan sana |
+| updated_at | TIMESTAMP DEFAULT NOW() | Yangilangan sana |
+
+**Indekslar:**
+- `idx_vehicle_id` ON vehicle_id
+- `idx_expense_type` ON expense_type
+- `idx_expense_date` ON expense_date
+
+---
+
+### 3.9 vehicle_maintenance (Texnik xizmat)
+| Ustun | Turi | Ta'rif |
+|-------|------|--------|
+| id | SERIAL PRIMARY KEY | Unique ID |
+| vehicle_id | INTEGER REFERENCES vehicles(id) | Transport ID |
+| maintenance_type | VARCHAR(100) NOT NULL | TO turi (TO-1, TO-2, ta'mirlash) |
+| maintenance_date | DATE NOT NULL | Xizmat sanasi |
+| next_maintenance_date | DATE | Keyingi xizmat sanasi |
+| mileage | INTEGER | Probeg (km) |
+| cost | DECIMAL(15,2) | Xarajat |
+| description | TEXT | Tavsif |
+| service_provider | VARCHAR(255) | Xizmat ko'rsatuvchi |
+| created_at | TIMESTAMP DEFAULT NOW() | Yaratilgan sana |
+| updated_at | TIMESTAMP DEFAULT NOW() | Yangilangan sana |
+
+**Indekslar:**
+- `idx_vehicle_id` ON vehicle_id
+- `idx_maintenance_date` ON maintenance_date
+- `idx_next_maintenance` ON next_maintenance_date
+
+---
+
+### 3.10 notifications (Xabarnomalar)
+| Ustun | Turi | Ta'rif |
+|-------|------|--------|
+| id | SERIAL PRIMARY KEY | Unique ID |
+| user_id | INTEGER REFERENCES users(id) | Foydalanuvchi ID |
+| notification_type | ENUM('order', 'payment', 'maintenance', 'system') | Xabarnoma turi |
+| title | VARCHAR(255) NOT NULL | Sarlavha |
+| message | TEXT NOT NULL | Xabar matni |
+| is_read | BOOLEAN DEFAULT FALSE | O'qilganmi |
+| related_id | INTEGER | Bog'liq obyekt ID |
+| related_type | VARCHAR(50) | Obyekt turi (order, payment, vehicle) |
+| created_at | TIMESTAMP DEFAULT NOW() | Yaratilgan sana |
+
+**Indekslar:**
+- `idx_user_id` ON user_id
+- `idx_is_read` ON is_read
+- `idx_created_at` ON created_at
+
+---
+
+## 4. API ENDPOINTS
+
+### 4.1 Autentifikatsiya
+```
+POST   /api/auth/register          - Ro'yxatdan o'tish
+POST   /api/auth/login             - Tizimga kirish
+POST   /api/auth/logout            - Tizimdan chiqish
+GET    /api/auth/me                - Joriy foydalanuvchi ma'lumoti
+POST   /api/auth/refresh           - Tokenni yangilash
+POST   /api/auth/forgot-password   - Parolni unutdim
+POST   /api/auth/reset-password    - Parolni tiklash
+```
+
+### 4.2 Foydalanuvchilar (Users)
+```
+GET    /api/users                  - Barcha foydalanuvchilar (pagination)
+GET    /api/users/:id              - Bitta foydalanuvchi
+POST   /api/users                  - Yangi foydalanuvchi
+PUT    /api/users/:id              - Foydalanuvchini yangilash
+DELETE /api/users/:id              - Foydalanuvchini o'chirish
+PATCH  /api/users/:id/status       - Statusni o'zgartirish
+GET    /api/users/search           - Qidiruv (query params: name, email, role)
+```
+
+### 4.3 Transport vositalari (Vehicles)
+```
+GET    /api/vehicles               - Barcha transport vositalari
+GET    /api/vehicles/:id           - Bitta transport
+POST   /api/vehicles               - Yangi transport qo'shish
+PUT    /api/vehicles/:id           - Transportni yangilash
+DELETE /api/vehicles/:id           - Transportni o'chirish
+GET    /api/vehicles/available     - Bo'sh transportlar
+GET    /api/vehicles/by-driver/:driverId  - Haydovchi bo'yicha
+PATCH  /api/vehicles/:id/status    - Status o'zgartirish
+GET    /api/vehicles/search        - Qidiruv
+```
+
+### 4.4 Haydovchilar (Drivers)
+```
+GET    /api/drivers                - Barcha haydovchilar
+GET    /api/drivers/:id            - Bitta haydovchi
+POST   /api/drivers                - Yangi haydovchi
+PUT    /api/drivers/:id            - Haydovchini yangilash
+DELETE /api/drivers/:id            - Haydovchini o'chirish
+GET    /api/drivers/available      - Bo'sh haydovchilar
+PATCH  /api/drivers/:id/status     - Status o'zgartirish
+GET    /api/drivers/:id/stats      - Haydovchi statistikasi
+POST   /api/drivers/:id/assign-vehicle  - Transport biriktirish
+```
+
+### 4.5 Mijozlar (Clients)
+```
+GET    /api/clients                - Barcha mijozlar
+GET    /api/clients/:id            - Bitta mijoz
+POST   /api/clients                - Yangi mijoz
+PUT    /api/clients/:id            - Mijozni yangilash
+DELETE /api/clients/:id            - Mijozni o'chirish
+GET    /api/clients/:id/orders     - Mijoz buyurtmalari
+GET    /api/clients/:id/balance    - Mijoz balansi
+PATCH  /api/clients/:id/balance    - Balansni yangilash
+```
+
+### 4.6 Buyurtmalar (Orders)
+```
+GET    /api/orders                 - Barcha buyurtmalar
+GET    /api/orders/:id             - Bitta buyurtma
+POST   /api/orders                 - Yangi buyurtma
+PUT    /api/orders/:id             - Buyurtmani yangilash
+DELETE /api/orders/:id             - Buyurtmani bekor qilish
+PATCH  /api/orders/:id/status      - Status o'zgartirish
+POST   /api/orders/:id/assign      - Haydovchi va transport tayinlash
+GET    /api/orders/by-status/:status     - Status bo'yicha
+GET    /api/orders/by-client/:clientId   - Mijoz bo'yicha
+GET    /api/orders/by-driver/:driverId   - Haydovchi bo'yicha
+POST   /api/orders/:id/calculate-price   - Narxni hisoblash
+```
+
+### 4.7 Marshrutlar (Routes)
+```
+GET    /api/routes                 - Barcha marshrutlar
+GET    /api/routes/:id             - Bitta marshrut
+POST   /api/routes                 - Yangi marshrut
+PUT    /api/routes/:id             - Marshrutni yangilash
+DELETE /api/routes/:id             - Marshrutni o'chirish
+PATCH  /api/routes/:id/start       - Marshrutni boshlash
+PATCH  /api/routes/:id/complete    - Marshrutni tugatish
+GET    /api/routes/active          - Faol marshrutlar
+GET    /api/routes/:id/tracking    - Real-time kuzatuv
+```
+
+### 4.8 To'lovlar (Payments)
+```
+GET    /api/payments               - Barcha to'lovlar
+GET    /api/payments/:id           - Bitta to'lov
+POST   /api/payments               - Yangi to'lov
+PUT    /api/payments/:id           - To'lovni yangilash
+DELETE /api/payments/:id           - To'lovni o'chirish
+GET    /api/payments/pending       - Kutilayotgan to'lovlar
+GET    /api/payments/overdue       - Muddati o'tgan to'lovlar
+GET    /api/payments/by-order/:orderId    - Buyurtma bo'yicha
+GET    /api/payments/by-client/:clientId  - Mijoz bo'yicha
+PATCH  /api/payments/:id/confirm   - To'lovni tasdiqlash
+```
+
+### 4.9 Xarajatlar (Expenses)
+```
+GET    /api/expenses               - Barcha xarajatlar
+GET    /api/expenses/:id           - Bitta xarajat
+POST   /api/expenses               - Yangi xarajat
+PUT    /api/expenses/:id           - Xarajatni yangilash
+DELETE /api/expenses/:id           - Xarajatni o'chirish
+GET    /api/expenses/by-vehicle/:vehicleId   - Transport bo'yicha
+GET    /api/expenses/by-type/:type           - Tur bo'yicha
+GET    /api/expenses/by-date       - Sana bo'yicha (query: start_date, end_date)
+GET    /api/expenses/summary       - Umumiy xarajatlar
+```
+
+### 4.10 Texnik xizmat (Maintenance)
+```
+GET    /api/maintenance            - Barcha texnik xizmatlar
+GET    /api/maintenance/:id        - Bitta texnik xizmat
+POST   /api/maintenance            - Yangi texnik xizmat
+PUT    /api/maintenance/:id        - Texnik xizmatni yangilash
+DELETE /api/maintenance/:id        - Texnik xizmatni o'chirish
+GET    /api/maintenance/upcoming   - Yaqinlashayotgan xizmatlar
+GET    /api/maintenance/by-vehicle/:vehicleId  - Transport bo'yicha
+GET    /api/maintenance/overdue    - Muddati o'tgan xizmatlar
+```
+
+### 4.11 Xabarnomalar (Notifications)
+```
+GET    /api/notifications          - Barcha xabarnomalar
+GET    /api/notifications/:id      - Bitta xabarnoma
+POST   /api/notifications          - Yangi xabarnoma
+DELETE /api/notifications/:id      - Xabarnomani o'chirish
+PATCH  /api/notifications/:id/read - Xabarnomani o'qilgan qilish
+GET    /api/notifications/unread   - O'qilmagan xabarnomalar
+PATCH  /api/notifications/read-all - Hammasini o'qilgan qilish
+```
+
+### 4.12 Hisobotlar (Reports)
+```
+GET    /api/reports/daily          - Kunlik hisobot
+GET    /api/reports/weekly         - Haftalik hisobot
+GET    /api/reports/monthly        - Oylik hisobot
+GET    /api/reports/revenue        - Daromad hisoboti
+GET    /api/reports/expenses       - Xarajatlar hisoboti
+GET    /api/reports/profit         - Foyda hisoboti
+GET    /api/reports/drivers        - Haydovchilar hisoboti
+GET    /api/reports/vehicles       - Transport vositalari hisoboti
+GET    /api/reports/clients        - Mijozlar hisoboti
+GET    /api/reports/export         - Hisobotni export qilish (PDF/Excel)
+```
+
+---
+
+## 5. BIZNES LOGIKA
+
+### 5.1 Buyurtma Yaratish Jarayoni
+1. Mijoz buyurtma yaratadi
+2. Tizim narxni avtomatik hisoblaydi (masofa × tarif)
+3. Admin/Menejer buyurtmani tasdiqlaydi
+4. Bo'sh haydovchi va transport tayinlanadi
+5. Haydovchiga xabarnoma yuboriladi
+6. Status "confirmed" ga o'zgaradi
+
+### 5.2 Narx Hisoblash Formulasi
+```
+Asosiy narx = Masofa (km) × Kilometr narxi
++ Yuk og'irligi (tonna) × Tonna narxi
++ Qo'shimcha xizmatlar
+- Chegirma (agar mavjud bo'lsa)
+= Jami narx
+```
+
+### 5.3 Transport Holatlari
+- **available** - Bo'sh, tayinlash mumkin
+- **busy** - Bandlik holatida
+- **maintenance** - Texnik xizmatda
+
+### 5.4 Buyurtma Holatlari
+- **pending** - Kutilmoqda (yangi)
+- **confirmed** - Tasdiqlangan
+- **in_progress** - Jarayonda
+- **delivered** - Yetkazilgan
+- **cancelled** - Bekor qilingan
+
+### 5.5 Haydovchi Reytingi
+Reyting hisoblanadi:
+- Vaqtida yetkazish: +0.2
+- Mijoz shikoyati: -0.5
+- Baxtsiz hodisa: -1.0
+- Mukammal xizmat: +0.3
+
+---
+
+## 6. XAVFSIZLIK TALABLARI
+
+### 6.1 Autentifikatsiya
+- JWT token (access + refresh)
+- Access token: 1 soat
+- Refresh token: 7 kun
+- Password hashing: bcrypt (10 rounds)
+
+### 6.2 Avtorizatsiya (Role-based)
+**Admin:**
+- Barcha resurslar uchun to'liq huquq
+
+**Manager:**
+- Buyurtmalar: CRUD
+- Transport: CRUD
+- Haydovchilar: CRUD
+- Hisobotlar: Read
+
+**Driver:**
+- O'z buyurtmalari: Read, Update (status)
+- O'z profili: Read, Update
+
+**Client:**
+- O'z buyurtmalari: CRUD
+- To'lovlar: Read
+- O'z profili: Read, Update
+
+### 6.3 Ma'lumotlar Xavfsizligi
+- SQL Injection himoyasi (Prepared Statements)
+- XSS himoyasi (Input sanitization)
+- CSRF himoyasi (CSRF tokens)
+- Rate limiting (100 requests/15 min)
+- HTTPS majburiy
+
+---
+
+## 7. VALIDATSIYA QOIDALARI
+
+### 7.1 Users
+- email: valid email format, unique
+- phone: 9-15 raqam, unique
+- password: minimum 8 belgi, kamida 1 raqam va 1 harf
+- full_name: minimum 3 belgi
+
+### 7.2 Vehicles
+- vehicle_number: unique, faqat harflar va raqamlar
+- capacity: 0 dan katta
+- year: 1990-joriy yil oralig'ida
+
+### 7.3 Orders
+- cargo_weight: 0 dan katta
+- pickup_date: kelajak sanasi
+- price: 0 dan katta
+- pickup_address, delivery_address: majburiy
+
+### 7.4 Payments
+- amount: 0 dan katta
+- order_id: mavjud buyurtma
+
+---
+
+## 8. ERROR HANDLING
+
+### 8.1 HTTP Status Kodlari
+- **200** - OK (muvaffaqiyatli)
+- **201** - Created (yangi resurs yaratildi)
+- **400** - Bad Request (noto'g'ri so'rov)
+- **401** - Unauthorized (autentifikatsiya kerak)
+- **403** - Forbidden (ruxsat yo'q)
+- **404** - Not Found (topilmadi)
+- **409** - Conflict (konflikt, masalan unique constraint)
+- **422** - Validation Error (validatsiya xatosi)
+- **500** - Internal Server Error (server xatosi)
+
+### 8.2 Error Response Formati
+```json
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Email allaqachon mavjud",
+    "details": {
+      "field": "email",
+      "value": "test@example.com"
+    }
+  }
+}
+```
+
+---
+
+## 9. TESTING TALABLARI
+
+### 9.1 Unit Tests
+- Har bir funksiya uchun testlar
+- Coverage: minimum 80%
+
+### 9.2 Integration Tests
+- API endpoints testlari
+- Database operations testlari
+
+### 9.3 Test Ma'lumotlari
+- Seed data yaratish
+- Test environment uchun alohida DB
+
+---
+
+## 10. DEPLOYMENT
+
+### 10.1 Server Talablari
+- **OS:** Linux (Ubuntu 20.04+)
+- **RAM:** Minimum 4GB
+- **CPU:** Minimum 2 core
+- **Disk:** Minimum 50GB SSD
+
+### 10.2 Environment Variables
+```
+NODE_ENV=production
+PORT=3000
+DATABASE_URL=postgresql://user:pass@localhost:5432/dbname
+JWT_SECRET=your-secret-key
+JWT_EXPIRE=1h
+REFRESH_TOKEN_EXPIRE=7d
+REDIS_URL=redis://localhost:6379
+```
+
+### 10.3 Database Backup
+- Kunlik avtomatik backup
+- Backup saqlash muddati: 30 kun
+- Backup joyi: alohida server yoki cloud
+
+---
+
+## 11. MONITORING VA LOGGING
+
+### 11.1 Logging
+- Barcha API requestlar loglanadi
+- Error loglar alohida faylda
+- Log formati: JSON
+- Log rotation: kunlik
+
+### 11.2 Monitoring
+- Server CPU va RAM monitoring
+- Database connection pool monitoring
+- API response time monitoring
+- Error rate monitoring
+
+---
+
+## 12. DOCUMENTATION
+
+### 12.1 API Documentation
+- Swagger/OpenAPI format
+- Har bir endpoint uchun:
+  - Request format
+  - Response format
+  - Error kodlari
+  - Misollar
+
+### 12.2 Database Schema
+- ER Diagram
+- Jadvallar ta'rifi
+- Relationships diagrammasi
+
+---
+
+## 13. QO'SHIMCHA FUNKSIYALAR (Future)
+
+### 13.1 V2.0
+- Real-time GPS tracking
+- Mobile ilovalar (iOS, Android)
+- SMS xabarnomalar
+- Email xabarnomalar
+- WhatsApp integratsiyasi
+
+### 13.2 V3.0
+- AI asosida marshrut optimizatsiyasi
+- Mijozlar uchun web portal
+- Haydovchilar uchun mobil ilova
+- Avtomatik hisob-faktura generatsiyasi
+- Google Maps / Yandex Maps integratsiyasi
+
+---
+
+## 14. TEXNIK QARZ (Technical Debt)
+
+### 14.1 Refactoring
+- Kod optimization (har 3 oyda)
+- Database query optimization
+- Unused code tozalash
+
+### 14.2 Dependency Updates
+- Har oyda dependencies yangilash
+- Security patches tezda qo'llash
+
+---
+
+## 15. TIMELINE (Taxminiy)
+
+### Phase 1 (2 hafta)
+- Database design va yaratish
+- User authentication
+- Basic CRUD operations
+
+### Phase 2 (2 hafta)
+- Order management
+- Vehicle management
+- Driver management
+
+###
+
+
+# API ENDPOINTS - AUTHENTICATION & AUTHORIZATION
+
+## Legend (Belgilar)
+- ✅ = Ruxsat berilgan
+- ❌ = Ruxsat berilmagan
+- 🔓 = Auth talab qilinmaydi (Public)
+- 🔒 = Auth talab qilinadi
+
+---
+
+## 1. AUTENTIFIKATSIYA (Authentication)
+
+| Endpoint | Method | Auth | Admin | Manager | Driver | Client | Ta'rif |
+|----------|--------|------|-------|---------|--------|--------|--------|
+| `/api/auth/register` | POST | 🔓 | - | - | - | - | Ro'yxatdan o'tish (Public) |
+| `/api/auth/login` | POST | 🔓 | - | - | - | - | Tizimga kirish (Public) |
+| `/api/auth/logout` | POST | 🔒 | ✅ | ✅ | ✅ | ✅ | Tizimdan chiqish |
+| `/api/auth/me` | GET | 🔒 | ✅ | ✅ | ✅ | ✅ | Joriy foydalanuvchi |
+| `/api/auth/refresh` | POST | 🔓 | - | - | - | - | Tokenni yangilash |
+| `/api/auth/forgot-password` | POST | 🔓 | - | - | - | - | Parolni unutdim |
+| `/api/auth/reset-password` | POST | 🔓 | - | - | - | - | Parolni tiklash |
+
+---
+
+## 2. FOYDALANUVCHILAR (Users)
+
+| Endpoint | Method | Auth | Admin | Manager | Driver | Client | Ta'rif |
+|----------|--------|------|-------|---------|--------|--------|--------|
+| `/api/users` | GET | 🔒 | ✅ | ✅ | ❌ | ❌ | Barcha foydalanuvchilar |
+| `/api/users/:id` | GET | 🔒 | ✅ | ✅ | ✅* | ✅* | Bitta foydalanuvchi (*faqat o'zini) |
+| `/api/users` | POST | 🔒 | ✅ | ✅ | ❌ | ❌ | Yangi foydalanuvchi |
+| `/api/users/:id` | PUT | 🔒 | ✅ | ✅ | ✅* | ✅* | Yangilash (*faqat o'zini) |
+| `/api/users/:id` | DELETE | 🔒 | ✅ | ❌ | ❌ | ❌ | O'chirish |
+| `/api/users/:id/status` | PATCH | 🔒 | ✅ | ✅ | ❌ | ❌ | Status o'zgartirish |
+| `/api/users/search` | GET | 🔒 | ✅ | ✅ | ❌ | ❌ | Qidiruv |
+
+---
+
+## 3. TRANSPORT VOSITALARI (Vehicles)
+
+| Endpoint | Method | Auth | Admin | Manager | Driver | Client | Ta'rif |
+|----------|--------|------|-------|---------|--------|--------|--------|
+| `/api/vehicles` | GET | 🔒 | ✅ | ✅ | ✅ | ✅ | Barcha transportlar |
+| `/api/vehicles/:id` | GET | 🔒 | ✅ | ✅ | ✅ | ✅ | Bitta transport |
+| `/api/vehicles` | POST | 🔒 | ✅ | ✅ | ❌ | ❌ | Yangi transport |
+| `/api/vehicles/:id` | PUT | 🔒 | ✅ | ✅ | ❌ | ❌ | Yangilash |
+| `/api/vehicles/:id` | DELETE | 🔒 | ✅ | ❌ | ❌ | ❌ | O'chirish |
+| `/api/vehicles/available` | GET | 🔒 | ✅ | ✅ | ✅ | ❌ | Bo'sh transportlar |
+| `/api/vehicles/by-driver/:driverId` | GET | 🔒 | ✅ | ✅ | ✅* | ❌ | Haydovchi bo'yicha (*faqat o'zini) |
+| `/api/vehicles/:id/status` | PATCH | 🔒 | ✅ | ✅ | ❌ | ❌ | Status o'zgartirish |
+| `/api/vehicles/search` | GET | 🔒 | ✅ | ✅ | ✅ | ❌ | Qidiruv |
+
+---
+
+## 4. HAYDOVCHILAR (Drivers)
+
+| Endpoint | Method | Auth | Admin | Manager | Driver | Client | Ta'rif |
+|----------|--------|------|-------|---------|--------|--------|--------|
+| `/api/drivers` | GET | 🔒 | ✅ | ✅ | ❌ | ❌ | Barcha haydovchilar |
+| `/api/drivers/:id` | GET | 🔒 | ✅ | ✅ | ✅* | ❌ | Bitta haydovchi (*faqat o'zini) |
+| `/api/drivers` | POST | 🔒 | ✅ | ✅ | ❌ | ❌ | Yangi haydovchi |
+| `/api/drivers/:id` | PUT | 🔒 | ✅ | ✅ | ✅* | ❌ | Yangilash (*faqat o'zini) |
+| `/api/drivers/:id` | DELETE | 🔒 | ✅ | ❌ | ❌ | ❌ | O'chirish |
+| `/api/drivers/available` | GET | 🔒 | ✅ | ✅ | ❌ | ❌ | Bo'sh haydovchilar |
+| `/api/drivers/:id/status` | PATCH | 🔒 | ✅ | ✅ | ✅* | ❌ | Status o'zgartirish (*faqat o'zini) |
+| `/api/drivers/:id/stats` | GET | 🔒 | ✅ | ✅ | ✅* | ❌ | Statistika (*faqat o'zini) |
+| `/api/drivers/:id/assign-vehicle` | POST | 🔒 | ✅ | ✅ | ❌ | ❌ | Transport biriktirish |
+
+---
+
+## 5. MIJOZLAR (Clients)
+
+| Endpoint | Method | Auth | Admin | Manager | Driver | Client | Ta'rif |
+|----------|--------|------|-------|---------|--------|--------|--------|
+| `/api/clients` | GET | 🔒 | ✅ | ✅ | ❌ | ❌ | Barcha mijozlar |
+| `/api/clients/:id` | GET | 🔒 | ✅ | ✅ | ❌ | ✅* | Bitta mijoz (*faqat o'zini) |
+| `/api/clients` | POST | 🔒 | ✅ | ✅ | ❌ | ❌ | Yangi mijoz |
+| `/api/clients/:id` | PUT | 🔒 | ✅ | ✅ | ❌ | ✅* | Yangilash (*faqat o'zini) |
+| `/api/clients/:id` | DELETE | 🔒 | ✅ | ❌ | ❌ | ❌ | O'chirish |
+| `/api/clients/:id/orders` | GET | 🔒 | ✅ | ✅ | ❌ | ✅* | Mijoz buyurtmalari (*faqat o'zini) |
+| `/api/clients/:id/balance` | GET | 🔒 | ✅ | ✅ | ❌ | ✅* | Balans (*faqat o'zini) |
+| `/api/clients/:id/balance` | PATCH | 🔒 | ✅ | ✅ | ❌ | ❌ | Balans yangilash |
+
+---
+
+## 6. BUYURTMALAR (Orders)
+
+| Endpoint | Method | Auth | Admin | Manager | Driver | Client | Ta'rif |
+|----------|--------|------|-------|---------|--------|--------|--------|
+| `/api/orders` | GET | 🔒 | ✅ | ✅ | ✅ | ✅ | Barcha buyurtmalar (filtrlangan) |
+| `/api/orders/:id` | GET | 🔒 | ✅ | ✅ | ✅* | ✅* | Bitta buyurtma (*faqat o'zini) |
+| `/api/orders` | POST | 🔒 | ✅ | ✅ | ❌ | ✅ | Yangi buyurtma |
+| `/api/orders/:id` | PUT | 🔒 | ✅ | ✅ | ❌ | ✅* | Yangilash (*pending holatda) |
+| `/api/orders/:id` | DELETE | 🔒 | ✅ | ✅ | ❌ | ✅* | Bekor qilish (*pending holatda) |
+| `/api/orders/:id/status` | PATCH | 🔒 | ✅ | ✅ | ✅* | ❌ | Status o'zgartirish (*faqat o'z buyurtmasi) |
+| `/api/orders/:id/assign` | POST | 🔒 | ✅ | ✅ | ❌ | ❌ | Tayinlash |
+| `/api/orders/by-status/:status` | GET | 🔒 | ✅ | ✅ | ✅ | ✅ | Status bo'yicha (filtrlangan) |
+| `/api/orders/by-client/:clientId` | GET | 🔒 | ✅ | ✅ | ❌ | ✅* | Mijoz bo'yicha (*faqat o'zini) |
+| `/api/orders/by-driver/:driverId` | GET | 🔒 | ✅ | ✅ | ✅* | ❌ | Haydovchi bo'yicha (*faqat o'zini) |
+| `/api/orders/:id/calculate-price` | POST | 🔒 | ✅ | ✅ | ❌ | ✅ | Narx hisoblash |
+
+---
+
+## 7. MARSHRUTLAR (Routes)
+
+| Endpoint | Method | Auth | Admin | Manager | Driver | Client | Ta'rif |
+|----------|--------|------|-------|---------|--------|--------|--------|
+| `/api/routes` | GET | 🔒 | ✅ | ✅ | ✅ | ❌ | Barcha marshrutlar |
+| `/api/routes/:id` | GET | 🔒 | ✅ | ✅ | ✅* | ❌ | Bitta marshrut (*faqat o'zini) |
+| `/api/routes` | POST | 🔒 | ✅ | ✅ | ❌ | ❌ | Yangi marshrut |
+| `/api/routes/:id` | PUT | 🔒 | ✅ | ✅ | ❌ | ❌ | Yangilash |
+| `/api/routes/:id` | DELETE | 🔒 | ✅ | ✅ | ❌ | ❌ | O'chirish |
+| `/api/routes/:id/start` | PATCH | 🔒 | ✅ | ✅ | ✅* | ❌ | Boshlash (*faqat o'z marshruti) |
+| `/api/routes/:id/complete` | PATCH | 🔒 | ✅ | ✅ | ✅* | ❌ | Tugatish (*faqat o'z marshruti) |
+| `/api/routes/active` | GET | 🔒 | ✅ | ✅ | ✅ | ❌ | Faol marshrutlar |
+| `/api/routes/:id/tracking` | GET | 🔒 | ✅ | ✅ | ✅* | ✅* | Kuzatuv (*tegishli foydalanuvchilar) |
+
+---
+
+## 8. TO'LOVLAR (Payments)
+
+| Endpoint | Method | Auth | Admin | Manager | Driver | Client | Ta'rif |
+|----------|--------|------|-------|---------|--------|--------|--------|
+| `/api/payments` | GET | 🔒 | ✅ | ✅ | ❌ | ✅* | Barcha to'lovlar (*faqat o'zini) |
+| `/api/payments/:id` | GET | 🔒 | ✅ | ✅ | ❌ | ✅* | Bitta to'lov (*faqat o'zini) |
+| `/api/payments` | POST | 🔒 | ✅ | ✅ | ❌ | ✅ | Yangi to'lov |
+| `/api/payments/:id` | PUT | 🔒 | ✅ | ✅ | ❌ | ❌ | Yangilash |
+| `/api/payments/:id` | DELETE | 🔒 | ✅ | ❌ | ❌ | ❌ | O'chirish |
+| `/api/payments/pending` | GET | 🔒 | ✅ | ✅ | ❌ | ✅* | Kutilayotgan (*faqat o'zini) |
+| `/api/payments/overdue` | GET | 🔒 | ✅ | ✅ | ❌ | ✅* | Muddati o'tgan (*faqat o'zini) |
+| `/api/payments/by-order/:orderId` | GET | 🔒 | ✅ | ✅ | ❌ | ✅* | Buyurtma bo'yicha (*faqat o'z buyurtmasi) |
+| `/api/payments/by-client/:clientId` | GET | 🔒 | ✅ | ✅ | ❌ | ✅* | Mijoz bo'yicha (*faqat o'zini) |
+| `/api/payments/:id/confirm` | PATCH | 🔒 | ✅ | ✅ | ❌ | ❌ | Tasdiqlash |
+
+---
+
+## 9. XARAJATLAR (Expenses)
+
+| Endpoint | Method | Auth | Admin | Manager | Driver | Client | Ta'rif |
+|----------|--------|------|-------|---------|--------|--------|--------|
+| `/api/expenses` | GET | 🔒 | ✅ | ✅ | ❌ | ❌ | Barcha xarajatlar |
+| `/api/expenses/:id` | GET | 🔒 | ✅ | ✅ | ❌ | ❌ | Bitta xarajat |
+| `/api/expenses` | POST | 🔒 | ✅ | ✅ | ❌ | ❌ | Yangi xarajat |
+| `/api/expenses/:id` | PUT | 🔒 | ✅ | ✅ | ❌ | ❌ | Yangilash |
+| `/api/expenses/:id` | DELETE | 🔒 | ✅ | ❌ | ❌ | ❌ | O'chirish |
+| `/api/expenses/by-vehicle/:vehicleId` | GET | 🔒 | ✅ | ✅ | ❌ | ❌ | Transport bo'yicha |
+| `/api/expenses/by-type/:type` | GET | 🔒 | ✅ | ✅ | ❌ | ❌ | Tur bo'yicha |
+| `/api/expenses/by-date` | GET | 🔒 | ✅ | ✅ | ❌ | ❌ | Sana bo'yicha |
+| `/api/expenses/summary` | GET | 🔒 | ✅ | ✅ | ❌ | ❌ | Umumiy xarajatlar |
+
+---
+
+## 10. TEXNIK XIZMAT (Maintenance)
+
+| Endpoint | Method | Auth | Admin | Manager | Driver | Client | Ta'rif |
+|----------|--------|------|-------|---------|--------|--------|--------|
+| `/api/maintenance` | GET | 🔒 | ✅ | ✅ | ✅ | ❌ | Barcha texnik xizmatlar |
+| `/api/maintenance/:id` | GET | 🔒 | ✅ | ✅ | ✅ | ❌ | Bitta texnik xizmat |
+| `/api/maintenance` | POST | 🔒 | ✅ | ✅ | ❌ | ❌ | Yangi texnik xizmat |
+| `/api/maintenance/:id` | PUT | 🔒 | ✅ | ✅ | ❌ | ❌ | Yangilash |
+| `/api/maintenance/:id` | DELETE | 🔒 | ✅ | ❌ | ❌ | ❌ | O'chirish |
+| `/api/maintenance/upcoming` | GET | 🔒 | ✅ | ✅ | ✅ | ❌ | Yaqinlashayotgan |
+| `/api/maintenance/by-vehicle/:vehicleId` | GET | 🔒 | ✅ | ✅ | ✅* | ❌ | Transport bo'yicha (*faqat biriktirilgan transport) |
+| `/api/maintenance/overdue` | GET | 🔒 | ✅ | ✅ | ❌ | ❌ | Muddati o'tgan |
+
+---
+
+## 11. XABARNOMALAR (Notifications)
+
+| Endpoint | Method | Auth | Admin | Manager | Driver | Client | Ta'rif |
+|----------|--------|------|-------|---------|--------|--------|--------|
+| `/api/notifications` | GET | 🔒 | ✅ | ✅ | ✅ | ✅ | O'z xabarnomalar |
+| `/api/notifications/:id` | GET | 🔒 | ✅ | ✅ | ✅ | ✅ | Bitta xabarnoma (faqat o'zini) |
+| `/api/notifications` | POST | 🔒 | ✅ | ✅ | ❌ | ❌ | Yangi xabarnoma |
+| `/api/notifications/:id` | DELETE | 🔒 | ✅ | ✅ | ✅ | ✅ | O'chirish (faqat o'zini) |
+| `/api/notifications/:id/read` | PATCH | 🔒 | ✅ | ✅ | ✅ | ✅ | O'qilgan (faqat o'zini) |
+| `/api/notifications/unread` | GET | 🔒 | ✅ | ✅ | ✅ | ✅ | O'qilmaganlar |
+| `/api/notifications/read-all` | PATCH | 🔒 | ✅ | ✅ | ✅ | ✅ | Hammasini o'qilgan |
+
+---
+
+## 12. HISOBOTLAR (Reports)
+
+| Endpoint | Method | Auth | Admin | Manager | Driver | Client | Ta'rif |
+|----------|--------|------|-------|---------|--------|--------|--------|
+| `/api/reports/daily` | GET | 🔒 | ✅ | ✅ | ❌ | ❌ | Kunlik hisobot |
+| `/api/reports/weekly` | GET | 🔒 | ✅ | ✅ | ❌ | ❌ | Haftalik hisobot |
+| `/api/reports/monthly` | GET | 🔒 | ✅ | ✅ | ❌ | ❌ | Oylik hisobot |
+| `/api/reports/revenue` | GET | 🔒 | ✅ | ✅ | ❌ | ❌ | Daromad hisoboti |
+| `/api/reports/expenses` | GET | 🔒 | ✅ | ✅ | ❌ | ❌ | Xarajatlar hisoboti |
+| `/api/reports/profit` | GET | 🔒 | ✅ | ✅ | ❌ | ❌ | Foyda hisoboti |
+| `/api/reports/drivers` | GET | 🔒 | ✅ | ✅ | ❌ | ❌ | Haydovchilar hisoboti |
+| `/api/reports/vehicles` | GET | 🔒 | ✅ | ✅ | ❌ | ❌ | Transportlar hisoboti |
+| `/api/reports/clients` | GET | 🔒 | ✅ | ✅ | ❌ | ❌ | Mijozlar hisoboti |
+| `/api/reports/export` | GET | 🔒 | ✅ | ✅ | ❌ | ❌ | Export (PDF/Excel) |
+
+---
+
+## MIDDLEWARE IMPLEMENTATION (Kod namunalari)
+
+### 1. Authentication Middleware (authMiddleware.js)
+```javascript
+const jwt = require('jsonwebtoken');
+
+const authMiddleware = async (req, res, next) => {
+  try {
+    // Token olish
+    const token = req.headers.authorization?.split(' ')[1];
+    
+    if (!token) {
+      return res.status(401).json({
+        success: false,
+        error: {
+          code: 'NO_TOKEN',
+          message: 'Token topilmadi. Iltimos tizimga kiring.'
+        }
+      });
+    }
+
+    // Token tekshirish
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    
+    // Foydalanuvchini topish
+    const user = await User.findById(decoded.id);
+    
+    if (!user || user.status !== 'active') {
+      return res.status(401).json({
+        success: false,
+        error: {
+          code: 'INVALID_TOKEN',
+          message: 'Noto\'g\'ri yoki eskirgan token'
+        }
+      });
+    }
+
+    // Request ga foydalanuvchini qo'shish
+    req.user = user;
+    next();
+    
+  } catch (error) {
+    return res.status(401).json({
+      success: false,
+      error: {
+        code: 'AUTH_ERROR',
+        message: 'Autentifikatsiya xatosi'
+      }
+    });
+  }
+};
+
+module.exports = authMiddleware;
+```
+
+### 2. Role Guard Middleware (roleGuard.js)
+```javascript
+const roleGuard = (...allowedRoles) => {
+  return (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        error: {
+          code: 'UNAUTHORIZED',
+          message: 'Autentifikatsiya talab qilinadi'
+        }
+      });
+    }
+
+    if (!allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({
+        success: false,
+        error: {
+          code: 'FORBIDDEN',
+          message: 'Sizda bu amalni bajarish huquqi yo\'q'
+        }
+      });
+    }
+
+    next();
+  };
+};
+
+module.exports = roleGuard;
+```
+
+### 3. Owner Guard Middleware (ownerGuard.js)
+```javascript
+const ownerGuard = (resourceType) => {
+  return async (req, res, next) => {
+    try {
+      const resourceId = req.params.id;
+      const userId = req.user.id;
+      const userRole = req.user.role;
+
+      // Admin va Manager uchun barcha ruxsatlar
+      if (userRole === 'admin' || userRole === 'manager') {
+        return next();
+      }
+
+      // Resurs turini tekshirish
+      let isOwner = false;
+
+      switch (resourceType) {
+        case 'order':
+          const order = await Order.findById(resourceId);
+          if (userRole === 'client') {
+            const client = await Client.findOne({ user_id: userId });
+            isOwner = order.client_id === client.id;
+          } else if (userRole === 'driver') {
+            const driver = await Driver.findOne({ user_id: userId });
+            isOwner = order.assigned_driver_id === driver.id;
+          }
+          break;
+
+        case 'client':
+          const client = await Client.findById(resourceId);
+          isOwner = client.user_id === userId;
+          break;
+
+        case 'driver':
+          const driver = await Driver.findById(resourceId);
+          isOwner = driver.user_id === userId;
+          break;
+
+        case 'user':
+          isOwner = parseInt(resourceId) === userId;
+          break;
+
+        default:
+          isOwner = false;
+      }
+
+      if (!isOwner) {
+        return res.status(403).json({
+          success: false,
+          error: {
+            code: 'FORBIDDEN',
+            message: 'Faqat o\'z ma\'lumotlaringizni ko\'rishingiz mumkin'
+          }
+        });
+      }
+
+      next();
+
+    } catch (error) {
+      return res.status(500).json({
+        success: false,
+        error: {
+          code: 'SERVER_ERROR',
+          message: 'Server xatosi'
+        }
+      });
+    }
+  };
+};
+
+module.exports = ownerGuard;
+```
+
+### 4. Route qo'llash namunalari
+```javascript
+const express = require('express');
+const router = express.Router();
+const authMiddleware = require('../middleware/authMiddleware');
+const roleGuard = require('../middleware/roleGuard');
+const ownerGuard = require('../middleware/ownerGuard');
+
+// Public routes (Auth talab qilinmaydi)
+router.post('/api/auth/register', registerController);
+router.post('/api/auth/login', loginController);
+
+// Protected routes (Auth talab qilinadi)
+router.get('/api/auth/me', authMiddleware, getCurrentUser);
+
+// Admin va Manager uchun
+router.get('/api/users', authMiddleware, roleGuard('admin', 'manager'), getUsers);
+router.post('/api/users', authMiddleware, roleGuard('admin', 'manager'), createUser);
+
+// Faqat Admin uchun
+router.delete('/api/users/:id', authMiddleware, roleGuard('admin'), deleteUser);
+
+// Owner tekshirish bilan
+router.get('/api/users/:id', 
+  authMiddleware, 
+  ownerGuard('user'), 
+  getUser
+);
+
+// Client faqat o'z buyurtmalarini ko'radi
+router.get('/api/orders/by-client/:clientId',
+  authMiddleware,
+  roleGuard('admin', 'manager', 'client'),
+  ownerGuard('client'),
+  getOrdersByClient
+);
+
+// Driver faqat o'z buyurtmalarini statusini o'zgartiradi
+router.patch('/api/orders/:id/status',
+  authMiddleware,
+  roleGuard('admin', 'manager', 'driver'),
+  ownerGuard('order'),
+  updateOrderStatus
+);
+
+module.exports = router;
+```
+
+---
+
+## IZOHLAR
+
+1. **Auth talab qilinmaydi (🔓)**: Foydalanuvchi tizimga kirmasdan ham kirishi mumkin
+2. **Auth talab qilinadi (🔒)**: Faqat tizimga kirgan foydalanuvchilar kirishi mumkin
+3. **✅ belgi**: Rol uchun to'liq ruxsat
+4. **❌ belgi**: Rol uchun ruxsat yo'q
+5. ****** belgisi: Faqat o'z ma'lumotlari uchun ruxsat (ownerGuard middleware orqali)
+
+---
+
+## XAVFSIZLIK QOIDALARI
+
+1. Har bir protected endpoint uchun `authMiddleware` majburiy
+2. Role-based access uchun `roleGuard` middleware ishlatiladi
+3. Foydalanuvchi faqat o'z ma'lumotlarini ko'rishi uchun `ownerGuard` ishlatiladi
+4. Token expiry vaqti: Access Token - 1 soat, Refresh Token - 7 kun
+5. Barcha parollar bcrypt bilan hashlanadi (10 rounds)
+6. Rate limiting: 100 requests / 15 daqiqa

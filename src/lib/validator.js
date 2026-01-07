@@ -1,0 +1,12 @@
+import { CustomError } from "./customError.js";
+
+function validator(schema,data) {
+    const { error,value } = schema.validate(data);
+    
+    if (error) {
+        throw new CustomError(400, error.message);
+    }
+    return value;
+}
+
+export { validator }

@@ -1,0 +1,233 @@
+import {BaseRepository} from '../../lib/sql_connection.js';
+import { ReportEntity } from './entity/reports.entity.js';
+
+class ReportsRepository extends BaseRepository {
+    constructor() {
+        super();
+        this.tableName = 'reports';
+        this.entity = ReportEntity;
+    }
+
+    async daily() {
+        const query = `SELECT id, user_id, notification_id, title, message, is_read, related_id, related_type, created_at, updated_at FROM ${this.tableName} WHERE created_at >= CURRENT_DATE`;
+        const rows = await this.multiple(query);
+        if (!rows) {
+            return [];
+        }
+        return rows.map(row => new this.entity(
+            row.id,
+            row.user_id,
+            row.notification_id,
+            row.title,
+            row.message,
+            row.is_read,
+            row.related_id,
+            row.related_type,
+            row.created_at,
+            row.updated_at
+        ));
+    }
+
+    async weekly() {
+        const query = `SELECT id, user_id, notification_id, title, message, is_read, related_id, related_type, created_at, updated_at FROM ${this.tableName} WHERE created_at >= CURRENT_DATE - INTERVAL '7 days'`;
+        const rows = await this.multiple(query);
+        if (!rows) {
+            return [];
+        }
+        return rows.map(row => new this.entity(
+            row.id,
+            row.user_id,
+            row.notification_id,
+            row.title,
+            row.message,
+            row.is_read,
+            row.related_id,
+            row.related_type,
+            row.created_at,
+            row.updated_at
+        ));
+    }
+
+    async monthly() {
+        const query = `SELECT id, user_id, notification_id, title, message, is_read, related_id, related_type, created_at, updated_at FROM ${this.tableName} WHERE created_at >= CURRENT_DATE - INTERVAL '1 month'`;
+        const rows = await this.multiple(query);
+        if (!rows) {
+            return [];
+        }
+        return rows.map(row => new this.entity(
+            row.id,
+            row.user_id,
+            row.notification_id,
+            row.title,
+            row.message,
+            row.is_read,
+            row.related_id,
+            row.related_type,
+            row.created_at,
+            row.updated_at
+        ));
+    }
+
+    async yearly() {
+        const query = `SELECT id, user_id, notification_id, title, message, is_read, related_id, related_type, created_at, updated_at FROM ${this.tableName} WHERE created_at >= CURRENT_DATE - INTERVAL '1 year'`;
+        const rows = await this.multiple(query);
+        if (!rows) {
+            return [];
+        }
+        return rows.map(row => new this.entity(
+            row.id,
+            row.user_id,
+            row.notification_id,
+            row.title,
+            row.message,
+            row.is_read,
+            row.related_id,
+            row.related_type,
+            row.created_at,
+            row.updated_at
+        ));
+    }
+
+    async revenue() {
+        const query = `SELECT id, user_id, notification_id, title, message, is_read, related_id, related_type, created_at, updated_at FROM ${this.tableName} WHERE related_type = 'revenue'`;
+        const rows = await this.multiple(query);
+        if (!rows) {
+            return [];
+        }
+        return rows.map(row => new this.entity(
+            row.id,
+            row.user_id,
+            row.notification_id,
+            row.title,
+            row.message,
+            row.is_read,
+            row.related_id,
+            row.related_type,
+            row.created_at,
+            row.updated_at
+        ));
+    }
+
+    async expenses() {
+        const query = `SELECT id, user_id, notification_id, title, message, is_read, related_id, related_type, created_at, updated_at FROM ${this.tableName} WHERE related_type = 'expense'`;
+        const rows = await this.multiple(query);
+        if (!rows) {
+            return [];
+        }
+        return rows.map(row => new this.entity(
+            row.id,
+            row.user_id,
+            row.notification_id,
+            row.title,
+            row.message,
+            row.is_read,
+            row.related_id,
+            row.related_type,
+            row.created_at,
+            row.updated_at
+        ));
+    }
+
+    async profit() {
+        const query = `SELECT id, user_id, notification_id, title, message, is_read, related_id, related_type, created_at, updated_at FROM ${this.tableName} WHERE related_type = 'profit'`;
+        const rows = await this.multiple(query);
+        if (!rows) {
+            return [];
+        }
+        return rows.map(row => new this.entity(
+            row.id,
+            row.user_id,
+            row.notification_id,
+            row.title,
+            row.message,
+            row.is_read,
+            row.related_id,
+            row.related_type,
+            row.created_at,
+            row.updated_at
+        ));
+    }
+
+    async drivers() {
+        const query = `SELECT id, user_id, notification_id, title, message, is_read, related_id, related_type, created_at, updated_at FROM ${this.tableName} WHERE related_type = 'driver'`;
+        const rows = await this.multiple(query);
+        if (!rows) {
+            return [];
+        }
+        return rows.map(row => new this.entity(
+            row.id,
+            row.user_id,
+            row.notification_id,
+            row.title,
+            row.message,
+            row.is_read,
+            row.related_id,
+            row.related_type,
+            row.created_at,
+            row.updated_at
+        ));
+    }
+
+    async vehicles() {
+        const query = `SELECT id, user_id, notification_id, title, message, is_read, related_id, related_type, created_at, updated_at FROM ${this.tableName} WHERE related_type = 'vehicle'`;
+        const rows = await this.multiple(query);
+        if (!rows) {
+            return [];
+        }
+        return rows.map(row => new this.entity(
+            row.id,
+            row.user_id,
+            row.notification_id,
+            row.title,
+            row.message,
+            row.is_read,
+            row.related_id,
+            row.related_type,
+            row.created_at,
+            row.updated_at
+        ));
+    }
+
+    async clients() {
+        const query = `SELECT id, user_id, notification_id, title, message, is_read, related_id, related_type, created_at, updated_at FROM ${this.tableName} WHERE related_type = 'client'`;
+        const rows = await this.multiple(query);
+        if (!rows) {
+            return [];
+        }
+        return rows.map(row => new this.entity(
+            row.id,
+            row.user_id,
+            row.notification_id,
+            row.title,
+            row.message,
+            row.is_read,
+            row.related_id,
+            row.related_type,
+            row.created_at,
+            row.updated_at
+        ));
+    }
+
+    async export(){
+        const query = `SELECT id, user_id, notification_id, title, message, is_read, related_id, related_type, created_at, updated_at FROM ${this.tableName}`;
+        const rows = await this.multiple(query);
+        if (!rows) {
+            return [];
+        }
+        return rows.map(row => new this.entity(
+            row.id,
+            row.user_id,
+            row.notification_id,
+            row.title,
+            row.message,
+            row.is_read,
+            row.related_id,
+            row.related_type,
+            row.created_at,
+            row.updated_at
+        ));
+    }
+}
+
+const reportsRepository = new ReportsRepository();
+export { reportsRepository };
